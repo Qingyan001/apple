@@ -1,0 +1,18 @@
+<!-- templates/registration/login.html -->
+{% extends "admin/login.html" %}
+{% load static %}
+
+{% block branding %}
+<h1 id="site-name" style="text-align: center; margin-bottom: 20px;">
+    <a href="{% url 'admin:index' %}">
+        <img src="{% static 'img/logo.png' %}" height="60" style="vertical-align: middle; margin-right: 15px;" />
+        <span style="font-size: 24px; font-weight: bold;">光伏智能检测平台</span>
+    </a>
+</h1>
+{% endblock %}
+
+{% block content_title %}
+<p style="text-align: center; font-size: 16px; color: #666; margin-bottom: 20px;">
+    光伏智能检测平台管理系统
+</p>
+{% endblock %}

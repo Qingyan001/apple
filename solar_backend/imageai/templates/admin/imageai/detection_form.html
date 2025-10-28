@@ -1,0 +1,130 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+.detection-form {
+    max-width: 600px;
+    margin: 20px 0;
+}
+.form-row {
+    margin-bottom: 15px;
+    padding: 10px;
+    background: #f8f9fa;
+    border-radius: 5px;
+}
+.form-row label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: #333;
+}
+.form-row input[type="text"],
+.form-row select {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+}
+.form-row input[type="file"] {
+    padding: 5px;
+}
+.help {
+    font-size: 12px;
+    color: #666;
+    margin-top: 5px;
+}
+.submit-row {
+    margin-top: 20px;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 5px;
+}
+.submit-row input[type="submit"] {
+    background: #4CAF50;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+}
+.submit-row .button {
+    background: #6c757d;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 4px;
+    text-decoration: none;
+    margin-left: 10px;
+    display: inline-block;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  {% if not has_detection_permission %}
+  <div class="errornote">
+    <p>❌ 您没有权限访问图片检测功能。请联系管理员获取权限。</p>
+  </div>
+  {% else %}
+  <div class="detection-form">
+    <h1>{% if detection_mode == 'single' %}📷 单图检测{% else %}🗂️ 批量检测{% endif %}</h1>
+
+    {% if messages %}
+    <ul class="messagelist">
+      {% for message in messages %}
+      <li{% if message.tags %} class="{{ message.tags }}"{% endif %}>{{ message }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <div class="form-row">
+        <label for="plant">🏭 所属电站:</label>
+        <select name="plant" id="plant" required>
+          <option value="">请选择电站</option>
+          {% for plant in plants %}
+          <option value="{{ plant.id }}">{{ plant.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label for="area_code">📍 区域编号:</label>
+        <input type="text" name="area_code" id="area_code" required maxlength="20" placeholder="例如: A01">
+      </div>
+
+      <div class="form-row">
+        <label for="panel_code">🔧 组件编号:</label>
+        <input type="text" name="panel_code" id="panel_code" required maxlength="30" placeholder="例如: PV001">
+      </div>
+
+      <div class="form-row">
+        <label for="{% if detection_mode == 'single' %}image{% else %}images{% endif %}">
+          {% if detection_mode == 'single' %}🖼️ 选择检测图片:{% else %}🖼️ 选择多张检测图片:{% endif %}
+        </label>
+        <input type="file" name="{% if detection_mode == 'single' %}image{% else %}images{% endif %}"
+               id="{% if detection_mode == 'single' %}image{% else %}images{% endif %}"
+               {% if detection_mode == 'batch' %}multiple{% endif %} required
+               accept="image/*">
+        {% if detection_mode == 'batch' %}
+        <p class="help">💡 提示：可以按住 Ctrl 键选择多张图片，最多100张</p>
+        {% else %}
+        <p class="help">💡 提示：请选择一张光伏板图片进行检测</p>
+        {% endif %}
+      </div>
+
+      <div class="submit-row">
+        <input type="submit" value="🚀 开始检测" class="default">
+        <a href="../" class="button">↩️ 返回列表</a>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

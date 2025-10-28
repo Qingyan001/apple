@@ -1,0 +1,18 @@
+<!-- templates/admin/base.html -->
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | 光伏智能检测平台{% endblock %}
+
+{% block branding %}
+<h1 id="site-name">
+    <a href="{% url 'admin:index' %}">
+        <img src="{% static 'img/logo.png' %}" height="40" style="vertical-align: middle; margin-right: 10px;" />
+        光伏智能检测平台
+    </a>
+</h1>
+{% endblock %}
+
+{% block extrahead %}
+    <link rel="icon" href="{% static 'img/favicon.ico' %}" />
+{% endblock %}

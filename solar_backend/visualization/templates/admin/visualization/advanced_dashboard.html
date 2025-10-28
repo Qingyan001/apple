@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>数据可视化仪表板</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.2/dist/echarts.min.js"></script>
+  <style>
+    .dashboard-card {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .stat-number {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #409eff;
+    }
+    .stat-label {
+      font-size: 0.9rem;
+      color: #666;
+      margin-top: 5px;
+    }
+    .viz-card {
+      min-height: 400px;
+    }
+    .chart-container {
+      height: 300px;
+      width: 100%;
+    }
+    .time-preset-btn.active {
+      background-color: #007bff;
+      color: white;
+    }
+    .chart-actions {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 1000;
+    }
+  </style>
+</head>
+<body>
+  <div class="container-fluid">
+    <h1 class="my-4"><i class="bi bi-graph-up-arrow"></i> 数据可视化仪表板</h1>
+
+    <!-- 控制面板 -->
+    <div class="dashboard-card">
+      <h5>📅 时间范围</h5>
+      <button class="btn btn-sm btn-outline-primary time-preset-btn active" data-range="today">今日</button>
+      <button class="btn btn-sm btn-outline-primary time-preset-btn" data-range="7">近7天</button>
+      <button class="btn btn-sm btn-outline-primary time-preset-btn" data-range="30">近30天</button>
+      <button class="btn btn-sm btn-outline-primary time-preset-btn" data-range="90">近90天</button>
+    </div>
+
+    <!-- 指标卡片 -->
+    <div class="row" id="summaryCards">
+      <div class="col-md-2"><div class="dashboard-card stat-card text-center"><div class="stat-number">0</div><div class="stat-label">总电站数</div></div></div>
+      <div class="col-md-2"><div class="dashboard-card stat-card text-center"><div class="stat-number">0</div><div class="stat-label">总光伏板数</div></div></div>
+      <div class="col-md-2"><div class="dashboard-card stat-card text-center"><div class="stat-number">0</div><div class="stat-label">总员工数</div></div></div>
+      <div class="col-md-2"><div class="dashboard-card stat-card text-center"><div class="stat-number">0</div><div class="stat-label">检测次数</div></div></div>
+      <div class="col-md-2"><div class="dashboard-card stat-card text-center"><div class="stat-number">0%</div><div class="stat-label">缺陷率</div></div></div>
+      <div class="col-md-2"><div class="dashboard-card stat-card text-center"><div class="stat-number">0%</div><div class="stat-label">平均置信度</div></div></div>
+    </div>
+
+    <!-- 图表区域 -->
+    <div class="row" id="visualizationArea"></div>
+
+    <!-- 图表选择区域 -->
+    <div class="dashboard-card">
+      <h5>📊 基础统计</h5>
+      <button class="btn btn-sm btn-outline-primary add-chart-btn" data-chart="detection_trend">检测趋势</button>
+      <button class="btn btn-sm btn-outline-primary add-chart-btn" data-chart="defect_distribution">缺陷分布</button>
+      <button class="btn btn-sm btn-outline-primary add-chart-btn" data-chart="plant_comparison">电站对比</button>
+      <button class="btn btn-sm btn-outline-primary add-chart-btn" data-chart="panel_status">光伏板状态</button>
+    </div>
+
+    <div class="dashboard-card">
+      <h5>👥 用户分析</h5>
+      <button class="btn btn-sm btn-outline-success add-chart-btn" data-chart="user_analysis">用户分布</button>
+      <button class="btn btn-sm btn-outline-success add-chart-btn" data-chart="user_activity_analysis">用户活跃度</button>
+    </div>
+
+    <div class="dashboard-card">
+      <h5>🔍 检测质量</h5>
+      <button class="btn btn-sm btn-outline-info add-chart-btn" data-chart="detection_mode">检测模式</button>
+      <button class="btn btn-sm btn-outline-info add-chart-btn" data-chart="confidence_distribution">置信度分布</button>
+      <button class="btn btn-sm btn-outline-info add-chart-btn" data-chart="detection_quality_analysis">检测质量</button>
+    </div>
+
+    <div class="dashboard-card">
+      <h5>🏭 电站分析</h5>
+      <button class="btn btn-sm btn-outline-warning add-chart-btn" data-chart="plant_capacity_analysis">容量分析</button>
+      <button class="btn btn-sm btn-outline-warning add-chart-btn" data-chart="panel_grid_analysis">网格分析</button>
+    </div>
+
+    <div class="dashboard-card">
+      <h5>🕒 时间分析</h5>
+      <button class="btn btn-sm btn-outline-secondary add-chart-btn" data-chart="time_period_analysis">时间段分析</button>
+    </div>
+
+    <!-- 批量操作 -->
+    <div class="dashboard-card">
+      <button class="btn btn-sm btn-primary" onclick="addChartGroup('basic')">加载基础统计</button>
+      <button class="btn btn-sm btn-success" onclick="addChartGroup('user')">加载用户分析</button>
+      <button class="btn btn-sm btn-info" onclick="addChartGroup('quality')">加载检测质量</button>
+      <button class="btn btn-sm btn-warning" onclick="addChartGroup('plant')">加载电站分析</button>
+      <button class="btn btn-sm btn-secondary" onclick="addChartGroup('time')">加载时间分析</button>
+      <button class="btn btn-sm btn-danger" onclick="addChartGroup('all')">加载所有图表</button>
+      <button class="btn btn-sm btn-outline-dark" onclick="clearAllCharts()">清空图表</button>
+    </div>
+  </div>
+
+  <script>
+    // 图表配置和逻辑
+    let currentData = null;
+    let currentDateRange = {};
+
+    // 图表分组配置
+    const chartGroups = {
+        'basic': ['detection_trend', 'defect_distribution', 'plant_comparison', 'panel_status'],
+        'user': ['user_analysis', 'user_activity_analysis'],
+        'quality': ['detection_mode', 'confidence_distribution', 'detection_quality_analysis'],
+        'plant': ['plant_capacity_analysis', 'panel_grid_analysis'],
+        'time': ['time_period_analysis'],
+        'all': ['detection_trend', 'defect_distribution', 'plant_comparison', 'panel_status', 'user_analysis', 'user_activity_analysis', 'detection_mode', 'confidence_distribution', 'detection_quality_analysis', 'plant_capacity_analysis', 'panel_grid_analysis', 'time_period_analysis']
+    };
+
+    // 图表显示名称映射
+    const chartDisplayNames = {
+        'detection_trend': '📈 检测趋势',
+        'defect_distribution': '🔍 缺陷分布',
+        'plant_comparison': '🏭 电站对比',
+        'user_analysis': '👥 用户分析',
+        'panel_status': '☀️ 光伏板状态',
+        'confidence_distribution': '📊 置信度分布',
+        'detection_mode': '⚙️ 检测模式',
+        'plant_capacity_analysis': '🏭 容量分析',
+        'detection_quality_analysis': '🔍 检测质量',
+        'user_activity_analysis': '👥 用户活跃度',
+        'panel_grid_analysis': '🔲 网格分析',
+        'time_period_analysis': '🕒 时间段分析'
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        console.log('🚀 数据可视化仪表板初始化');
+        loadBaseData({ time_range: 'today' });
+        setupEventListeners();
+    });
+
+    function setupEventListeners() {
+        // 时间范围按钮事件
+        document.querySelectorAll('.time-preset-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                document.querySelectorAll('.time-preset-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                clearAllCharts();
+                loadBaseData({ time_range: this.dataset.range });
+            });
+        });
+
+        // 添加图表按钮事件
+        document.querySelectorAll('.add-chart-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const chartType = this.dataset.chart;
+                if (chartType) {
+                    addChartCard(chartType);
+                }
+            });
+        });
+    }
+
+    async function loadBaseData(params = {}) {
+        const query = new URLSearchParams(params);
+        const url = `/api/v1/visualization/dashboard/?${query}`;
+
+        console.log(`📊 加载基础数据: ${url}`);
+
+        try {
+            const res = await fetch(url, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/json'
+                },
+                credentials: 'include'
+            });
+
+            if (!res.ok) {
+                const errorData = await res.json();
+                throw new Error(errorData.detail || errorData.error || `HTTP ${res.status}`);
+            }
+
+            const data = await res.json();
+            currentData = data;
+            currentDateRange = data.date_range;
+            updateSummaryCards(data.summary);
+
+            console.log('✅ 数据加载成功', data);
+
+        } catch (err) {
+            console.error('❌ 数据加载失败', err);
+            alert('数据加载失败：' + err.message);
+        }
+    }
+
+    function updateSummaryCards(summary) {
+        const cards = document.querySelectorAll('.stat-number');
+        if (cards.length >= 6) {
+            cards[0].textContent = summary.total_plants || 0;
+            cards[1].textContent = summary.total_panels || 0;
+            cards[2].textContent = summary.total_users || 0;
+            cards[3].textContent = summary.total_detections || 0;
+            cards[4].textContent = (summary.defect_rate || 0) + '%';
+            cards[5].textContent = (summary.avg_confidence || 0) + '%';
+        }
+    }
+
+    function addChartCard(chartType) {
+        const chartName = chartDisplayNames[chartType] || chartType;
+        const cardId = `chart-${chartType}-${Date.now()}`;
+
+        const card = document.createElement('div');
+        card.className = 'col-lg-6 col-xl-4 mb-4';
+        card.innerHTML = `
+            <div class="dashboard-card viz-card position-relative">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="mb-0">${chartName}</h6>
+                    <div class="chart-actions">
+                        <button class="btn btn-sm btn-outline-danger" onclick="this.closest('.col-lg-6').remove()">×</button>
+                    </div>
+                </div>
+                <div id="${cardId}" class="chart-container"></div>
+            </div>`;
+        document.getElementById('visualizationArea').appendChild(card);
+        loadChartData(cardId, chartType);
+    }
+
+    async function loadChartData(containerId, chartType) {
+        if (!currentDateRange.start_date) {
+            document.getElementById(containerId).innerHTML = `
+                <div class="d-flex align-items-center justify-content-center h-100">
+                    <div class="text-center text-muted">
+                        <div class="spinner-border spinner-border-sm me-2"></div>
+                        请先加载基础数据
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        const query = new URLSearchParams({
+            chart_type: chartType,
+            start_date: currentDateRange.start_date,
+            end_date: currentDateRange.end_date
+        });
+        const url = `/api/v1/visualization/chart-data/?${query}`;
+
+        console.log(`📈 加载图表数据: ${url}`);
+
+        try {
+            // 显示加载状态
+            const container = document.getElementById(containerId);
+            container.innerHTML = `
+                <div class="d-flex align-items-center justify-content-center h-100">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary mb-2"></div>
+                        <div class="text-muted">加载中...</div>
+                    </div>
+                </div>
+            `;
+
+            const res = await fetch(url, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/json'
+                },
+                credentials: 'include'
+            });
+
+            if (!res.ok) {
+                const errorData = await res.json();
+                throw new Error(errorData.detail || errorData.error || `HTTP ${res.status}`);
+            }
+
+            const data = await res.json();
+
+            // 渲染ECharts图表
+            renderEChart(containerId, chartType, data);
+
+        } catch (err) {
+            console.error(`❌ 图表加载失败: ${chartType}`, err);
+            document.getElementById(containerId).innerHTML = `
+                <div class="d-flex align-items-center justify-content-center h-100">
+                    <div class="text-center text-danger">
+                        <div>❌ 图表加载失败</div>
+                        <small class="text-muted">${err.message}</small>
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+    function renderEChart(containerId, chartType, data) {
+        const chart = echarts.init(document.getElementById(containerId));
+
+        let option = {};
+
+        switch (chartType) {
+            case 'detection_trend':
+                option = getDetectionTrendOption(data);
+                break;
+            case 'defect_distribution':
+                option = getDefectDistributionOption(data);
+                break;
+            case 'plant_comparison':
+                option = getPlantComparisonOption(data);
+                break;
+            case 'user_analysis':
+                option = getUserAnalysisOption(data);
+                break;
+            case 'panel_status':
+                option = getPanelStatusOption(data);
+                break;
+            case 'detection_mode':
+                option = getDetectionModeOption(data);
+                break;
+            case 'confidence_distribution':
+                option = getConfidenceDistributionOption(data);
+                break;
+            case 'plant_capacity_analysis':
+                option = getPlantCapacityAnalysisOption(data);
+                break;
+            case 'detection_quality_analysis':
+                option = getDetectionQualityAnalysisOption(data);
+                break;
+            case 'user_activity_analysis':
+                option = getUserActivityAnalysisOption(data);
+                break;
+            case 'panel_grid_analysis':
+                option = getPanelGridAnalysisOption(data);
+                break;
+            case 'time_period_analysis':
+                option = getTimePeriodAnalysisOption(data);
+                break;
+            default:
+                option = getDefaultOption(data);
+        }
+
+        chart.setOption(option);
+
+        // 响应窗口大小变化
+        window.addEventListener('resize', () => {
+            chart.resize();
+        });
+    }
+
+    // 各种图表的ECharts配置函数
+    function getDetectionTrendOption(data) {
+        const dates = data.data.map(item => item.date);
+        const totals = data.data.map(item => item.total);
+        const defects = data.data.map(item => item.defects);
+        const normals = data.data.map(item => item.normal);
+
+        return {
+            title: { text: '检测趋势分析', left: 'center' },
+            tooltip: { trigger: 'axis' },
+            legend: {
+                data: ['总检测数', '缺陷数', '正常数'],
+                top: 30,
+                left: 'center'
+            },
+            grid: { top: 80, left: '3%', right: '4%', bottom: '3%', containLabel: true },
+            xAxis: { type: 'category', data: dates },
+            yAxis: { type: 'value' },
+            series: [
+                { name: '总检测数', type: 'line', data: totals, smooth: true },
+                { name: '缺陷数', type: 'line', data: defects, smooth: true },
+                { name: '正常数', type: 'line', data: normals, smooth: true }
+            ]
+        };
+    }
+
+    function getDefectDistributionOption(data) {
+        // 缺陷类型中文映射
+        const defectNameMap = {
+            'Bird-drop': '鸟粪',
+            'Clean': '正常',
+            'Dusty': '灰尘覆盖',
+            'Electrical-damage': '电气损坏',
+            'Physical-Damage': '物理损坏',
+            'Snow-Covered': '积雪覆盖'
+        };
+
+        const chartData = data.data.map(item => ({
+            value: item.value,
+            name: defectNameMap[item.name] || item.name,
+            percentage: item.percentage
+        }));
+
+        return {
+            title: {
+                text: '缺陷类型分布',
+                left: 'center'
+            },
+            tooltip: {
+                trigger: 'item',
+                formatter: '{b}: {c}次 ({d}%)'
+            },
+            legend: {
+                show: false  // 取消图例
+            },
+            series: [
+                {
+                    name: '缺陷类型',
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    avoidLabelOverlap: true,
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: true,
+                        formatter: function(params) {
+                            // 直接在饼图上显示名称和百分比
+                            return `${params.name}\n${params.data.percentage}%`;
+                        },
+                        fontSize: 12,
+                        fontWeight: 'bold'
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                            fontSize: '14',
+                            fontWeight: 'bold'
+                        }
+                    },
+                    labelLine: {
+                        show: true,
+                        length: 20,
+                        length2: 10
+                    },
+                    data: chartData
+                }
+            ]
+        };
+    }
+
+    function getPlantComparisonOption(data) {
+        // 限制显示数量，避免拥挤
+        const displayData = data.data.slice(0, 8);
+        const plants = displayData.map(item => item.name);
+        const panelCounts = displayData.map(item => item.panel_count);
+        const healthRates = displayData.map(item => item.health_rate);
+        const defectRates = displayData.map(item => item.defect_rate);
+
+        return {
+            title: {
+                text: '电站对比分析 (Top 8)',
+                left: 'center'
+            },
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow'
+                }
+            },
+            legend: {
+                data: ['光伏板数量', '健康率', '缺陷率'],
+                top: '10%'
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                top: '20%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: plants,
+                axisLabel: {
+                    interval: 0,
+                    rotate: 45,  // 旋转避免重叠
+                    fontSize: 10
+                }
+            },
+            yAxis: [
+                {
+                    type: 'value',
+                    name: '数量',
+                    position: 'left'
+                },
+                {
+                    type: 'value',
+                    name: '百分比',
+                    position: 'right',
+                    min: 0,
+                    max: 100,
+                    axisLabel: {
+                        formatter: '{value}%'
+                    }
+                }
+            ],
+            series: [
+                {
+                    name: '光伏板数量',
+                    type: 'bar',
+                    data: panelCounts
+                },
+                {
+                    name: '健康率',
+                    type: 'line',
+                    yAxisIndex: 1,
+                    data: healthRates,
+                    symbol: 'circle',
+                    symbolSize: 8
+                },
+                {
+                    name: '缺陷率',
+                    type: 'line',
+                    yAxisIndex: 1,
+                    data: defectRates,
+                    symbol: 'circle',
+                    symbolSize: 8
+                }
+            ]
+        };
+    }
+
+    function getPanelStatusOption(data) {
+        const statusData = data.status_distribution.map(item => ({
+            value: item.count,
+            name: item.status
+        }));
+
+        return {
+            title: {
+                text: '光伏板状态分布',
+                left: 'center'
+            },
+            tooltip: {
+                trigger: 'item',
+                formatter: '{a} <br/>{b}: {c} ({d}%)'
+            },
+            legend: {
+                orient: 'vertical',
+                left: 'left',
+                top: '15%'
+            },
+            series: [
+                {
+                    name: '状态分布',
+                    type: 'pie',
+                    radius: '50%',
+                    data: statusData,
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowOffsetX: 0,
+                            shadowColor: 'rgba(0, 0, 0, 0.5)'
+                        }
+                    }
+                }
+            ]
+        };
+    }
+
+    function getConfidenceDistributionOption(data) {
+        const ranges = data.data.map(item => item.range);
+        const counts = data.data.map(item => item.count);
+
+        return {
+            title: {
+                text: '置信度分布',
+                left: 'center'
+            },
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow'
+                }
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                top: '15%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: ranges
+            },
+            yAxis: {
+                type: 'value'
+            },
+            series: [
+                {
+                    name: '数量',
+                    type: 'bar',
+                    data: counts,
+                    itemStyle: {
+                        color: function(params) {
+                            const colorList = ['#5470c6', '#91cc75', '#fac858', '#ee6666', '#73c0de'];
+                            return colorList[params.dataIndex];
+                        }
+                    }
+                }
+            ]
+        };
+    }
+
+    // 其他图表的配置函数（简化显示）
+    function getUserAnalysisOption(data) {
+        const roles = data.role_distribution.map(item => item.role);
+        const counts = data.role_distribution.map(item => item.count);
+        const percentages = data.role_distribution.map(item => item.percentage);
+
+        return {
+            title: {
+                text: '用户角色分布',
+                left: 'center'
+            },
+            tooltip: {
+                trigger: 'axis',
+                formatter: function(params) {
+                    const item = data.role_distribution[params[0].dataIndex];
+                    return `${item.role}<br/>数量: ${item.count}<br/>占比: ${item.percentage}%`;
+                }
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                top: '15%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: roles,
+                axisLabel: {
+                    interval: 0,
+                    rotate: 0  // 不旋转，使用换行
+                }
+            },
+            yAxis: {
+                type: 'value',
+                name: '用户数量'
+            },
+            series: [{
+                type: 'bar',
+                data: counts,
+                itemStyle: {
+                    color: function(params) {
+                        const colorList = ['#5470c6', '#91cc75', '#fac858', '#ee6666'];
+                        return colorList[params.dataIndex % colorList.length];
+                    }
+                },
+                label: {
+                    show: true,
+                    position: 'top',
+                    formatter: '{c}'
+                }
+            }]
+        };
+    }
+
+    function getDetectionModeOption(data) {
+        const modeNameMap = {
+            'single': '单张检测',
+            'batch': '批量检测'
+        };
+
+        const chartData = data.data.map((item, index) => ({
+            value: item.count,
+            name: modeNameMap[item.mode] || item.mode
+        }));
+
+        return {
+            title: { text: '检测模式分布', left: 'center' },
+            tooltip: { trigger: 'item', formatter: '{b}: {c}次 ({d}%)' },
+            series: [{
+                type: 'pie',
+                radius: '50%',
+                data: chartData
+            }]
+        };
+    }
+
+    function getDefaultOption(data) {
+        return {
+            title: { text: '图表预览', left: 'center' },
+            tooltip: { trigger: 'item' },
+            series: [{
+                type: 'pie',
+                radius: '50%',
+                data: [{ value: 1, name: '示例数据' }]
+            }]
+        };
+    }
+
+    // 分组加载图表
+    function addChartGroup(groupName) {
+        const types = chartGroups[groupName];
+        if (types) {
+            console.log(`📊 加载图表组: ${groupName}`, types);
+            types.forEach(t => addChartCard(t));
+        }
+    }
+
+    function clearAllCharts() {
+        document.getElementById('visualizationArea').innerHTML = '';
+        console.log('🗑️ 已清空所有图表');
+    }
+
+    // 其他图表的配置函数（可以根据需要继续添加）
+    function getPlantCapacityAnalysisOption(data) {
+        const plants = data.data.map(item => item.plant_name);
+        const capacities = data.data.map(item => item.capacity_mw);
+        const panelCounts = data.data.map(item => item.panel_count);
+
+        return {
+            title: { text: '电站容量分析', left: 'center' },
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['容量(MW)', '光伏板数量'], top: '10%' },
+            xAxis: {
+                type: 'category',
+                data: plants,
+                axisLabel: { interval: 0, rotate: 45 }
+            },
+            yAxis: [
+                { type: 'value', name: '容量(MW)', position: 'left' },
+                { type: 'value', name: '数量', position: 'right' }
+            ],
+            series: [
+                { name: '容量(MW)', type: 'bar', data: capacities },
+                { name: '光伏板数量', type: 'line', yAxisIndex: 1, data: panelCounts }
+            ]
+        };
+    }
+
+    function getDetectionQualityAnalysisOption(data) {
+        const defects = data.defect_quality.map(item => item.defect_type);
+        const confidences = data.defect_quality.map(item => item.avg_confidence);
+
+        return {
+            title: { text: '检测质量分析', left: 'center' },
+            tooltip: { trigger: 'axis' },
+            xAxis: {
+                type: 'category',
+                data: defects,
+                axisLabel: { interval: 0, rotate: 45 }
+            },
+            yAxis: { type: 'value', name: '平均置信度(%)' },
+            series: [{ type: 'bar', data: confidences }]
+        };
+    }
+
+    function getUserActivityAnalysisOption(data) {
+        // 只显示前10个最活跃的用户，避免拥挤
+        const displayData = data.data.slice(0, 10);
+        const users = displayData.map(item => item.username);
+        const counts = displayData.map(item => item.detection_count);
+        const plants = displayData.map(item => item.plant_name);
+
+        return {
+            title: {
+                text: '用户活跃度分析 (Top 10)',
+                left: 'center'
+            },
+            tooltip: {
+                trigger: 'axis',
+                formatter: function(params) {
+                    const item = displayData[params[0].dataIndex];
+                    return `用户: ${item.username}<br/>角色: ${item.role}<br/>检测次数: ${item.detection_count}<br/>电站: ${item.plant_name}<br/>最后活动: ${item.last_activity}`;
+                }
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                top: '15%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: users,
+                axisLabel: {
+                    interval: 0,
+                    rotate: 45,  // 旋转45度避免重叠
+                    fontSize: 10
+                }
+            },
+            yAxis: {
+                type: 'value',
+                name: '检测次数'
+            },
+            series: [{
+                type: 'bar',
+                data: counts,
+                itemStyle: {
+                    color: function(params) {
+                        const activityLevel = displayData[params.dataIndex].activity_level;
+                        return activityLevel === '高' ? '#ee6666' :
+                               activityLevel === '中' ? '#fac858' : '#91cc75';
+                    }
+                },
+                label: {
+                    show: true,
+                    position: 'top',
+                    formatter: '{c}'
+                }
+            }]
+        };
+    }
+
+
+    function getPanelGridAnalysisOption(data) {
+        const plantNames = data.data.map(item => item.plant_name);
+        const gridSizes = data.data.map(item => item.grid_size);
+        const totalPanels = data.data.map(item => item.total_panels);
+        const coverageRates = data.data.map(item => item.coverage_rate);
+
+        return {
+            title: { text: '光伏板网格分析', left: 'center' },
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['总组件数', '覆盖率'], top: '10%' },
+            grid: { left: '3%', right: '4%', bottom: '3%', top: '20%', containLabel: true },
+            xAxis: {
+                type: 'category',
+                data: plantNames,
+                axisLabel: { interval: 0, rotate: 45 }
+            },
+            yAxis: [
+                { type: 'value', name: '组件数', position: 'left' },
+                { type: 'value', name: '覆盖率(%)', position: 'right' }
+            ],
+            series: [
+                { name: '总组件数', type: 'bar', data: totalPanels },
+                { name: '覆盖率', type: 'line', yAxisIndex: 1, data: coverageRates }
+            ]
+        };
+    }
+
+    function getTimePeriodAnalysisOption(data) {
+        const hours = data.hourly.map(item => item.hour);
+        const hourCounts = data.hourly.map(item => item.count);
+
+        return {
+            title: { text: '检测时间段分布', left: 'center' },
+            tooltip: { trigger: 'axis' },
+            xAxis: { type: 'category', data: hours },
+            yAxis: { type: 'value' },
+            series: [{
+                type: 'line',
+                data: hourCounts,
+                smooth: true
+            }]
+        };
+    }
+  </script>
+</body>
+</html>

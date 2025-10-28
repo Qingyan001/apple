@@ -1,0 +1,127 @@
+{% extends "admin/change_list.html" %}
+{% load i18n admin_list %}
+
+{% block object-tools-items %}
+  {% if has_detection_permission %}
+  <li>
+    <a href="single-detection/" class="addlink" style="background-color: #4CAF50; color: white; padding: 8px 12px; border-radius: 4px; text-decoration: none;">
+      📷 单图检测
+    </a>
+  </li>
+  <li>
+    <a href="batch-detection/" class="addlink" style="background-color: #2196F3; color: white; padding: 8px 12px; border-radius: 4px; text-decoration: none; margin-left: 10px;">
+      🗂️ 批量检测
+    </a>
+  </li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 5px;">
+  <h3>📊 检测统计</h3>
+
+  {% if has_detection_permission %}
+  <div style="margin-bottom: 15px;">
+    <p style="color: #666; font-size: 14px;">
+      💡 您有图片检测权限，可以使用下方按钮进行检测
+    </p>
+  </div>
+  {% else %}
+  <div style="margin-bottom: 15px; padding: 10px; background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 4px;">
+    <p style="color: #856404; margin: 0;">
+      ⚠️ 您没有图片检测权限，请联系管理员获取权限
+    </p>
+  </div>
+  {% endif %}
+
+  <div style="display: flex; gap: 15px; margin-top: 10px; flex-wrap: wrap;">
+    <div style="padding: 10px; background: white; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); min-width: 120px; text-align: center;">
+      <div style="font-size: 24px; font-weight: bold; color: #2196F3;">{{ stats.result_count }}</div>
+      <div style="font-size: 12px; color: #666;">总记录数</div>
+    </div>
+    <div style="padding: 10px; background: white; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); min-width: 120px; text-align: center;">
+      <div style="font-size: 24px; font-weight: bold; color: #4CAF50;">{{ stats.single_count }}</div>
+      <div style="font-size: 12px; color: #666;">单图检测</div>
+    </div>
+    <div style="padding: 10px; background: white; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); min-width: 120px; text-align: center;">
+      <div style="font-size: 24px; font-weight: bold; color: #FF9800;">{{ stats.batch_count }}</div>
+      <div style="font-size: 12px; color: #666;">批量检测</div>
+    </div>
+    <div style="padding: 10px; background: white; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); min-width: 120px; text-align: center;">
+      <div style="font-size: 24px; font-weight: bold; color: #9C27B0;">{{ stats.completed_count }}</div>
+      <div style="font-size: 12px; color: #666;">已完成</div>
+    </div>
+    <div style="padding: 10px; background: white; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); min-width: 120px; text-align: center;">
+      <div style="font-size: 24px; font-weight: bold; color: #F44336;">{{ stats.pending_count }}</div>
+      <div style="font-size: 12px; color: #666;">待检测</div>
+    </div>
+  </div>
+</div>
+
+<!-- 分页信息 -->
+<div style="margin-bottom: 15px; padding: 10px; background: #e3f2fd; border-radius: 5px; display: flex; justify-content: space-between; align-items: center;">
+  <!-- 左侧：页码信息 -->
+  <div>
+    <strong>📄 分页信息:</strong>
+    {% with current_page=request.GET.p|default:"1" %}
+      第 {{ current_page }} 页，共 {{ cl.paginator.num_pages }} 页 |
+      显示 {{ cl.result_list|length }} 条记录，总共 {{ cl.result_count }} 条记录
+    {% endwith %}
+  </div>
+
+  <!-- 右侧：每页条数 -->
+  <div>
+    <form method="get" id="page-size-form" style="display: inline;">
+      {% for key, value in request.GET.items %}
+        {% if key != 'page_size' and key != 'p' %}
+          <input type="hidden" name="{{ key }}" value="{{ value }}">
+        {% endif %}
+      {% endfor %}
+
+      <select name="page_size" onchange="document.getElementById('page-size-form').submit();">
+        <option value="20"  {% if page_size == 20  %}selected{% endif %}>20条/页</option>
+        <option value="50"  {% if page_size == 50  %}selected{% endif %}>50条/页</option>
+        <option value="100" {% if page_size == 100 %}selected{% endif %}>100条/页</option>
+      </select>
+    </form>
+  </div>
+</div>
+
+{{ block.super }}
+
+<style>
+.pagination a:hover {
+  background: #1976D2 !important;
+}
+
+/* 分页下拉框样式 */
+#page-size-form select {
+  padding: 4px 8px;
+  border: 1px solid #2196F3;
+  border-radius: 3px;
+  color: #2196F3;
+  background: white;
+  cursor: pointer;
+}
+
+#page-size-form select:hover {
+  background: #f5f5f5;
+}
+</style>
+
+<script>
+// 确保页面加载时设置正确的分页大小
+document.addEventListener('DOMContentLoaded', function() {
+  // 从URL参数获取当前的分页大小
+  const urlParams = new URLSearchParams(window.location.search);
+  const currentPageSize = urlParams.get('page_size') || '{{ page_size }}';
+
+  // 设置下拉框的值
+  const pageSizeSelect = document.querySelector('select[name="page_size"]');
+  if (pageSizeSelect) {
+    pageSizeSelect.value = currentPageSize;
+  }
+});
+</script>
+{% endblock %}
